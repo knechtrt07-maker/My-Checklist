@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Work Checklist</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e4e2d9;
+    --border2: #d0cec4;
+    --text: #1a1917;
+    --text2: #6b6960;
+    --text3: #9c9a92;
+    --high: #c0392b;
+    --high-bg: #fdf2f1;
+    --high-border: #f5c6c2;
+    --med: #9a6a00;
+    --med-bg: #fdf8ee;
+    --med-border: #f0dfa0;
+    --low: #2d7a3a;
+    --low-bg: #f0f8f1;
+    --low-border: #b8dfc0;
+    --rec: #4a3db0;
+    --rec-bg: #f2f0fd;
+    --rec-border: #c8c2f0;
+    --today: #1a6fb0;
+    --today-bg: #eef5fc;
+    --today-border: #b0d0ef;
+    --green: #2d7a3a;
+    --green-bg: #f0f8f1;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 780px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Header */
+  .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 12px; }
+  .header-left h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; }
+  .header-left p { font-size: 13px; color: var(--text3); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .drive-btn { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); font-size: 13px; color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .drive-btn:hover { border-color: var(--today); color: var(--today); }
+  .drive-btn.connected { border-color: var(--low-border); color: var(--green); background: var(--low-bg); }
+  .drive-icon { width: 16px; height: 16px; }
+  .sync-status { font-size: 11px; color: var(--text3); margin-top: 4px; text-align: right; font-family: 'DM Mono', monospace; }
+  .sync-status.saving { color: var(--today); }
+  .sync-status.saved { color: var(--green); }
+  .sync-status.error { color: var(--high); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 1.5rem; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: calc(var(--radius-sm) - 1px); border: none; background: transparent; font-size: 13px; font-weight: 500; color: var(--text3); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Progress */
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.75rem; }
+  .progress-track { flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 99px; transition: width 0.4s ease; }
+  .progress-label { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; white-space: nowrap; }
+
+  /* Sections */
+  .section { margin-bottom: 1.75rem; }
+  .section-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .t-high { color: var(--high); } .t-med { color: var(--med); } .t-low { color: var(--low); } .t-rec { color: var(--rec); }
+  .section-remaining { font-size: 11px; color: var(--text3); margin-left: auto; font-family: 'DM Mono', monospace; }
+
+  /* Task rows */
+  .task-row { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-bottom: 1px solid var(--border); transition: background 0.1s; border-radius: 4px; }
+  .task-row:last-child { border-bottom: none; }
+  .task-row:hover { background: var(--surface2); }
+  .task-row:hover .del-btn { opacity: 1; }
+  .cb { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .cb.done { background: var(--green); border-color: var(--green); }
+  .cb.done::after { content: ''; display: block; width: 9px; height: 5px; border-left: 2px solid white; border-bottom: 2px solid white; transform: rotate(-45deg) translateY(-1px); }
+  .task-text { flex: 1; font-size: 14px; line-height: 1.5; color: var(--text); }
+  .task-text.done { text-decoration: line-through; color: var(--text3); }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; white-space: nowrap; }
+  .pill-rec { background: var(--rec-bg); color: var(--rec); border: 1px solid var(--rec-border); }
+  .pill-today { background: var(--today-bg); color: var(--today); border: 1px solid var(--today-border); }
+  .pill-upcoming { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+  .pill-overdue { background: var(--high-bg); color: var(--high); border: 1px solid var(--high-border); }
+  .del-btn { opacity: 0; background: none; border: none; font-size: 14px; color: var(--text3); cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; flex-shrink: 0; }
+  .del-btn:hover { background: var(--high-bg); color: var(--high); }
+  .empty-msg { font-size: 13px; color: var(--text3); padding: 14px 6px; }
+  .upcoming-label { font-size: 11px; color: var(--text3); padding: 10px 6px 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; border-top: 1px dashed var(--border); margin-top: 4px; }
+
+  /* Add task form */
+  .add-area { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 1rem; }
+  .add-area-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 12px; }
+  .add-main-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .add-main-row input, .add-main-row select { font-size: 13px; padding: 8px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s; }
+  .add-main-row input:focus, .add-main-row select:focus { border-color: var(--border2); }
+  #new-title { flex: 1; min-width: 160px; }
+  .rec-toggle-btn { padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--rec-border); background: transparent; color: var(--rec); font-size: 12px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; white-space: nowrap; }
+  .rec-toggle-btn.on { background: var(--rec-bg); }
+  .add-submit-btn { padding: 8px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--text); color: white; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .add-submit-btn:hover { opacity: 0.85; }
+  .rec-options-panel { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 4px; display: none; }
+  .rec-options-panel.show { display: block; }
+  .rec-opt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .rec-opt-row:last-child { margin-bottom: 0; }
+  .rec-opt-label { font-size: 12px; color: var(--text2); min-width: 72px; font-weight: 500; }
+  .rec-opt-row input { font-size: 12px; padding: 6px 9px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; }
+  .day-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+  .day-btn { width: 34px; height: 30px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text2); font-size: 11px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .day-btn.excluded { background: var(--high-bg); color: var(--high); border-color: var(--high-border); }
+
+  /* Calendar */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-nav-btn { padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .cal-nav-btn:hover { border-color: var(--border2); color: var(--text); }
+  .cal-month-title { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .cal-dow { font-size: 11px; color: var(--text3); text-align: center; padding: 6px 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .cal-day { min-height: 72px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); padding: 7px; }
+  .cal-day.empty { background: transparent; border-color: transparent; }
+  .cal-day.is-today { border-color: var(--today); }
+  .cal-day.is-today .cal-day-num { color: var(--today); font-weight: 600; }
+  .cal-day-num { font-size: 12px; color: var(--text3); margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+  .cal-dot { font-size: 10px; padding: 2px 5px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .cal-dot.high { background: var(--high-bg); color: var(--high); }
+  .cal-dot.med { background: var(--med-bg); color: var(--med); }
+  .cal-dot.low { background: var(--low-bg); color: var(--low); }
+  .cal-dot.rec { background: var(--rec-bg); color: var(--rec); }
+
+  /* Auth modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); padding: 28px; max-width: 400px; width: 90%; border: 1px solid var(--border); }
+  .modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+  .modal-btn { width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--text); color: white; font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+  .modal-btn:hover { opacity: 0.85; }
+  .modal-cancel { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; opacity: 0; transition: opacity 0.3s; z-index: 200; font-family: 'DM Sans', sans-serif; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 560px) {
+    .cal-day { min-height: 52px; }
+    .cal-dot { display: none; }
+    .cal-day-num { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>Work checklist</h1>
+      <p id="date-label"></p>
+    </div>
+    <div style="text-align:right;">
+      <button class="drive-btn" id="drive-btn" onclick="handleDriveClick()">
+        <svg class="drive-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 19.5l3-5.196L12 19.5H4.5z" fill="#4285F4"/>
+          <path d="M12 19.5l4.5-7.794L12 4.5 7.5 12.294 12 19.5z" fill="#34A853"/>
+          <path d="M19.5 19.5H12l-4.5-7.206L12 4.5l7.5 7.794L16.5 19.5z" fill="#FBBC04"/>
+        </svg>
+        <span id="drive-btn-label">Connect Google Drive</span>
+      </button>
+      <div class="sync-status" id="sync-status"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-list" onclick="switchTab('list')">Checklist</button>
+    <button class="tab" id="tab-cal" onclick="switchTab('cal')">Calendar</button>
+  </div>
+
+  <div id="view-list">
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      <span class="progress-label" id="prog-label">0 / 0</span>
+    </div>
+    <div id="checklist"></div>
+  </div>
+
+  <div id="view-cal" style="display:none;">
+    <div class="cal-header">
+      <button class="cal-nav-btn" id="prev-mo">&larr;</button>
+      <span class="cal-month-title" id="cal-title"></span>
+      <button class="cal-nav-btn" id="next-mo">&rarr;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <div class="add-area">
+    <div class="add-area-title">Add task</div>
+    <div class="add-main-row">
+      <input id="new-title" type="text" placeholder="Task description..." />
+      <select id="new-priority">
+        <option value="high">High</option>
+        <option value="med" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <input id="new-date" type="date" style="font-size:13px;padding:8px 11px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;outline:none;" />
+      <button class="rec-toggle-btn" id="rec-toggle" onclick="toggleRec()">↺ Repeat daily</button>
+      <button class="add-submit-btn" id="add-btn">Add</button>
+    </div>
+    <div class="rec-options-panel" id="rec-panel">
+      <div class="rec-opt-row">
+        <span class="rec-opt-label">End date</span>
+        <input id="rec-end" type="date" />
+      </div>
+      <div class="rec-opt-row">
+        <span class="rec-opt-label">Skip days</span>
+        <div class="day-btns" id="day-btns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Auth modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Connect Google Drive</h2>
+    <p>Your tasks will be saved to a file called <strong>work-checklist.json</strong> inside a <strong>Claude Checklist</strong> folder in your Google Drive — accessible from any computer.</p>
+    <button class="modal-btn" onclick="authorizeGoogleDrive()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4.5 19.5l3-5.196L12 19.5H4.5z" fill="#4285F4"/><path d="M12 19.5l4.5-7.794L12 4.5 7.5 12.294 12 19.5z" fill="#34A853"/><path d="M19.5 19.5H12l-4.5-7.206L12 4.5l7.5 7.794L16.5 19.5z" fill="#FBBC04"/></svg>
+      Sign in with Google
+    </button>
+    <button class="modal-cancel" onclick="closeModal()">Use without saving</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────
+var tasks = [];
+var recTasks = [];
+var recDone = {};
+var nextId = 1, nextRecId = 1;
+var recOpen = false;
+var excludedDays = [];
+var currentTab = 'list';
+var calYear, calMonth;
+var driveConnected = false;
+var driveFileId = null;
+var accessToken = null;
+var CLIENT_ID = '271416530504-qr9md2o13hvogitq7e4m0t90eotatmud.apps.googleusercontent.com';
+var SCOPES = 'https://www.googleapis.com/auth/drive.file';
+var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var saveTimer = null;
+
+// ─── Init ─────────────────────────────────────────────────────────
+var now = new Date();
+calYear = now.getFullYear();
+calMonth = now.getMonth();
+document.getElementById('date-label').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+// Load from localStorage as fallback
+function loadLocal() {
+  try {
+    var d = JSON.parse(localStorage.getItem('wc_data') || 'null');
+    if (d) {
+      tasks = d.tasks || [];
+      recTasks = d.recTasks || [];
+      recDone = d.recDone || {};
+      nextId = d.nextId || 1;
+      nextRecId = d.nextRecId || 1;
+    }
+  } catch(e) {}
+  render();
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem('wc_data', JSON.stringify({tasks,recTasks,recDone,nextId,nextRecId}));
+  } catch(e) {}
+}
+
+// ─── Google Drive ─────────────────────────────────────────────────
+function handleDriveClick() {
+  if (driveConnected) {
+    showToast('Already connected to Google Drive');
+  } else {
+    document.getElementById('modal').classList.add('show');
+  }
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+function authorizeGoogleDrive() {
+  closeModal();
+  // Load Google API
+  var s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = function() {
+    try {
+      var client = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: function(resp) {
+          if (resp.error) { showToast('Sign-in failed: ' + resp.error); return; }
+          accessToken = resp.access_token;
+          driveConnected = true;
+          document.getElementById('drive-btn').classList.add('connected');
+          document.getElementById('drive-btn-label').textContent = 'Drive connected';
+          setSyncStatus('saved', 'Connected');
+          showToast('Google Drive connected!');
+          loadFromDrive();
+        }
+      });
+      client.requestAccessToken();
+    } catch(e) {
+      showToast('Google sign-in unavailable. Tasks saved locally.');
+    }
+  };
+  s.onerror = function() { showToast('Could not load Google sign-in. Tasks saved locally.'); };
+  document.head.appendChild(s);
+}
+
+function setSyncStatus(type, msg) {
+  var el = document.getElementById('sync-status');
+  el.textContent = msg;
+  el.className = 'sync-status ' + type;
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveLocal();
+  if (!driveConnected) return;
+  setSyncStatus('saving', 'Saving...');
+  saveTimer = setTimeout(saveToDrive, 800);
+}
+
+function saveToDrive() {
+  if (!driveConnected || !accessToken) return;
+  var data = JSON.stringify({tasks,recTasks,recDone,nextId,nextRecId});
+  if (driveFileId) {
+    fetch('https://www.googleapis.com/upload/drive/v3/files/' + driveFileId + '?uploadType=media', {
+      method: 'PATCH',
+      headers: {'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body: data
+    }).then(function(r){ if(r.ok){setSyncStatus('saved','Saved to Drive');}else{setSyncStatus('error','Save failed');}})
+    .catch(function(){setSyncStatus('error','Save failed');});
+  } else {
+    // Find or create folder then file
+    fetch("https://www.googleapis.com/drive/v3/files?q=name%3D'Claude+Checklist'+and+mimeType%3D'application%2Fvnd.google-apps.folder'+and+trashed%3Dfalse",{
+      headers:{'Authorization':'Bearer '+accessToken}
+    }).then(function(r){return r.json();}).then(function(res){
+      var folderId = res.files && res.files[0] ? res.files[0].id : null;
+      function createFile(fid) {
+        var meta = {name:'work-checklist.json',parents:fid?[fid]:[]};
+        fetch('https://www.googleapis.com/drive/v3/files',{
+          method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+          body:JSON.stringify(meta)
+        }).then(function(r){return r.json();}).then(function(f){
+          driveFileId = f.id;
+          fetch('https://www.googleapis.com/upload/drive/v3/files/'+driveFileId+'?uploadType=media',{
+            method:'PATCH',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+            body:data
+          }).then(function(){setSyncStatus('saved','Saved to Drive');});
+        });
+      }
+      if (folderId) { createFile(folderId); return; }
+      fetch('https://www.googleapis.com/drive/v3/files',{
+        method:'POST',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+        body:JSON.stringify({name:'Claude Checklist',mimeType:'application/vnd.google-apps.folder'})
+      }).then(function(r){return r.json();}).then(function(f){ createFile(f.id); });
+    }).catch(function(){setSyncStatus('error','Save failed');});
+  }
+}
+
+function loadFromDrive() {
+  if (!accessToken) return;
+  setSyncStatus('saving','Loading from Drive...');
+  fetch("https://www.googleapis.com/drive/v3/files?q=name%3D'work-checklist.json'+and+trashed%3Dfalse&fields=files(id,name)",{
+    headers:{'Authorization':'Bearer '+accessToken}
+  }).then(function(r){return r.json();}).then(function(res){
+    if (res.files && res.files[0]) {
+      driveFileId = res.files[0].id;
+      return fetch('https://www.googleapis.com/drive/v3/files/'+driveFileId+'?alt=media',{
+        headers:{'Authorization':'Bearer '+accessToken}
+      }).then(function(r){return r.json();}).then(function(d){
+        tasks = d.tasks || [];
+        recTasks = d.recTasks || [];
+        recDone = d.recDone || {};
+        nextId = d.nextId || 1;
+        nextRecId = d.nextRecId || 1;
+        setSyncStatus('saved','Loaded from Drive');
+        showToast('Tasks loaded from Drive!');
+        render();
+      });
+    } else {
+      setSyncStatus('saved','No existing file — will create on first save');
+    }
+  }).catch(function(){ setSyncStatus('error','Load failed'); });
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────
+function isoDate(d) {
+  return d.getFullYear() + '-' + (d.getMonth()<9?'0':'') + (d.getMonth()+1) + '-' + (d.getDate()<10?'0':'') + d.getDate();
+}
+function todayStr() { var d=new Date(); d.setHours(0,0,0,0); return isoDate(d); }
+function parseDate(s) { return s ? new Date(s+'T00:00:00') : null; }
+function fmtDate(s) { if(!s)return ''; return parseDate(s).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+
+function getRecOccurrences(rt, from, to) {
+  if (!rt.date) return [];
+  var result = [];
+  var start = parseDate(rt.date);
+  var end = rt.recEnd ? parseDate(rt.recEnd) : null;
+  var cur = new Date(Math.max(start, from));
+  var limit = end ? new Date(Math.min(end, to)) : to;
+  while (cur <= limit) {
+    if (rt.recExclude.indexOf(cur.getDay()) === -1) result.push(isoDate(cur));
+    cur.setDate(cur.getDate()+1);
+  }
+  return result;
+}
+
+// ─── Actions ──────────────────────────────────────────────────────
+function toggleTask(id) {
+  var t = tasks.find(function(x){return x.id===id;});
+  if (t) { t.done = !t.done; scheduleSave(); render(); }
+}
+function deleteTask(id) {
+  tasks = tasks.filter(function(x){return x.id!==id;});
+  scheduleSave(); render();
+}
+function toggleRec(id, ds) {
+  if (id===undefined) {
+    recOpen = !recOpen;
+    document.getElementById('rec-panel').classList.toggle('show', recOpen);
+    document.getElementById('rec-toggle').classList.toggle('on', recOpen);
+    if (recOpen) buildDayBtns();
+    return;
+  }
+  var key = id+'_'+ds;
+  recDone[key] = !recDone[key];
+  scheduleSave(); render();
+}
+function deleteRec(id) {
+  recTasks = recTasks.filter(function(x){return x.id!==id;});
+  scheduleSave(); render();
+}
+
+function buildDayBtns() {
+  var wrap = document.getElementById('day-btns');
+  wrap.innerHTML = '';
+  DAYS.forEach(function(d,i){
+    var btn = document.createElement('button');
+    btn.className = 'day-btn' + (excludedDays.indexOf(i)>-1?' excluded':'');
+    btn.textContent = d;
+    btn.onclick = function(){
+      var idx = excludedDays.indexOf(i);
+      if(idx>-1)excludedDays.splice(idx,1); else excludedDays.push(i);
+      buildDayBtns();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function addTask() {
+  var inp = document.getElementById('new-title');
+  var title = inp.value.trim();
+  if (!title) return;
+  var priority = document.getElementById('new-priority').value;
+  var date = document.getElementById('new-date').value;
+  if (recOpen) {
+    var recEnd = document.getElementById('rec-end').value;
+    recTasks.push({id:nextRecId++,title,priority,date,recEnd,recExclude:excludedDays.slice()});
+    document.getElementById('rec-end').value = '';
+    excludedDays = [];
+    buildDayBtns();
+  } else {
+    tasks.push({id:nextId++,title,priority,date,done:false});
+  }
+  inp.value = '';
+  document.getElementById('new-date').value = '';
+  inp.focus();
+  scheduleSave();
+  render();
+}
+
+// ─── Render ───────────────────────────────────────────────────────
+var SECTIONS = [
+  {key:'high',label:'High priority',cls:'t-high'},
+  {key:'med',label:'Medium priority',cls:'t-med'},
+  {key:'low',label:'Low priority',cls:'t-low'},
+];
+
+function datePill(date) {
+  if (!date) return '';
+  var ts = todayStr();
+  var cls = date < ts ? 'pill-overdue' : date === ts ? 'pill-today' : 'pill-upcoming';
+  var lbl = date === ts ? 'Today' : date < ts ? 'Overdue · '+fmtDate(date) : fmtDate(date);
+  return '<span class="pill '+cls+'">'+lbl+'</span>';
+}
+
+function renderList() {
+  var total = tasks.length;
+  var done = tasks.filter(function(t){return t.done;}).length;
+  var pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-label').textContent = done+' / '+total+' done';
+
+  var html = '';
+  SECTIONS.forEach(function(sec){
+    var list = tasks.filter(function(t){return t.priority===sec.key;});
+    var rem = list.filter(function(t){return !t.done;}).length;
+    html += '<div class="section"><div class="section-head"><span class="section-title '+sec.cls+'">'+sec.label+'</span><span class="section-remaining">'+rem+' left</span></div>';
+    if (!list.length) html += '<div class="empty-msg">No tasks here.</div>';
+    list.forEach(function(t){
+      html += '<div class="task-row">'
+        +'<div class="cb'+(t.done?' done':'')+'" data-id="'+t.id+'"></div>'
+        +'<span class="task-text'+(t.done?' done':'')+'">'+t.title+'</span>'
+        +datePill(t.date)
+        +'<button class="del-btn" data-del="'+t.id+'">✕</button>'
+        +'</div>';
+    });
+    html += '</div>';
+  });
+
+  // Recurring section
+  var ts = todayStr();
+  var todayDate = parseDate(ts);
+  var todayRec = [];
+  recTasks.forEach(function(rt){
+    var occ = getRecOccurrences(rt, todayDate, todayDate);
+    if (occ.length) todayRec.push({rt, date:occ[0]});
+  });
+
+  var futStart = new Date(todayDate); futStart.setDate(futStart.getDate()+1);
+  var futEnd = new Date(todayDate); futEnd.setDate(futEnd.getDate()+6);
+  var futRec = [];
+  recTasks.forEach(function(rt){
+    var occ = getRecOccurrences(rt, futStart, futEnd);
+    if (occ.length) futRec.push({rt, dates:occ});
+  });
+
+  if (recTasks.length) {
+    var recRem = todayRec.filter(function(x){return !recDone[x.rt.id+'_'+x.date];}).length;
+    html += '<div class="section"><div class="section-head"><span class="section-title t-rec">↺ Recurring — today</span><span class="section-remaining">'+recRem+' left</span></div>';
+    if (!todayRec.length) html += '<div class="empty-msg">No recurring tasks today.</div>';
+    todayRec.forEach(function(x){
+      var key = x.rt.id+'_'+x.date;
+      var done = !!recDone[key];
+      var excStr = x.rt.recExclude.length ? ' · skips '+x.rt.recExclude.map(function(i){return DAYS[i];}).join(',') : '';
+      var endStr = x.rt.recEnd ? ' · ends '+fmtDate(x.rt.recEnd) : '';
+      html += '<div class="task-row">'
+        +'<div class="cb'+(done?' done':'')+'" data-rec="'+x.rt.id+'" data-ds="'+x.date+'"></div>'
+        +'<span class="task-text'+(done?' done':'')+'">'+x.rt.title+'</span>'
+        +'<span class="pill pill-rec">Daily'+endStr+excStr+'</span>'
+        +'<button class="del-btn" data-del-rec="'+x.rt.id+'">✕</button>'
+        +'</div>';
+    });
+    if (futRec.length) {
+      html += '<div class="upcoming-label">Upcoming — next 7 days</div>';
+      futRec.forEach(function(x){
+        html += '<div class="task-row"><div style="width:18px;flex-shrink:0;"></div><span class="task-text" style="color:var(--text2)">'+x.rt.title+'</span><span class="pill pill-rec" style="font-size:10px;">'+x.dates.slice(0,3).map(fmtDate).join(', ')+(x.dates.length>3?' +more':'')+'</span></div>';
+      });
+    }
+    html += '</div>';
+  }
+
+  var el = document.getElementById('checklist');
+  el.innerHTML = html;
+  el.querySelectorAll('.cb[data-id]').forEach(function(b){ b.addEventListener('click',function(){ toggleTask(parseInt(b.dataset.id)); }); });
+  el.querySelectorAll('.del-btn[data-del]').forEach(function(b){ b.addEventListener('click',function(){ deleteTask(parseInt(b.dataset.del)); }); });
+  el.querySelectorAll('.cb[data-rec]').forEach(function(b){ b.addEventListener('click',function(){ toggleRec(parseInt(b.dataset.rec), b.dataset.ds); }); });
+  el.querySelectorAll('.del-btn[data-del-rec]').forEach(function(b){ b.addEventListener('click',function(){ deleteRec(parseInt(b.dataset.delRec)); }); });
+}
+
+function renderCal() {
+  document.getElementById('cal-title').textContent = MONTHS[calMonth] + ' ' + calYear;
+  var firstDay = new Date(calYear, calMonth, 1).getDay();
+  var daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  var fromDate = new Date(calYear, calMonth, 1);
+  var toDate = new Date(calYear, calMonth, daysInMonth);
+  var recMap = {};
+  recTasks.forEach(function(rt){
+    getRecOccurrences(rt, fromDate, toDate).forEach(function(ds){ (recMap[ds]=recMap[ds]||[]).push(rt); });
+  });
+  var ts = todayStr();
+  var html = DAYS.map(function(d){ return '<div class="cal-dow">'+d+'</div>'; }).join('');
+  for (var i=0;i<firstDay;i++) html += '<div class="cal-day empty"></div>';
+  for (var d=1;d<=daysInMonth;d++) {
+    var ds = calYear+'-'+(calMonth+1<10?'0':'')+(calMonth+1)+'-'+(d<10?'0':'')+d;
+    var isToday = ds===ts;
+    var dayTasks = tasks.filter(function(t){ return t.date===ds; });
+    var dayRec = recMap[ds]||[];
+    var dots = dayTasks.slice(0,2).map(function(t){ return '<div class="cal-dot '+t.priority+'">'+t.title+'</div>'; }).join('');
+    dots += dayRec.slice(0,2).map(function(rt){ return '<div class="cal-dot rec">↺ '+rt.title+'</div>'; }).join('');
+    html += '<div class="cal-day'+(isToday?' is-today':'')+'"><div class="cal-day-num">'+d+'</div>'+dots+'</div>';
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function render() {
+  renderList();
+  if (currentTab==='cal') renderCal();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('view-list').style.display = tab==='list'?'block':'none';
+  document.getElementById('view-cal').style.display = tab==='cal'?'block':'none';
+  document.getElementById('tab-list').classList.toggle('active', tab==='list');
+  document.getElementById('tab-cal').classList.toggle('active', tab==='cal');
+  if (tab==='cal') renderCal();
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+// ─── Events ───────────────────────────────────────────────────────
+document.getElementById('add-btn').addEventListener('click', addTask);
+document.getElementById('new-title').addEventListener('keydown', function(e){ if(e.key==='Enter')addTask(); });
+document.getElementById('prev-mo').addEventListener('click', function(){ calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal(); });
+document.getElementById('next-mo').addEventListener('click', function(){ calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCal(); });
+
+loadLocal();
+</script>
+</body>
+</html>
